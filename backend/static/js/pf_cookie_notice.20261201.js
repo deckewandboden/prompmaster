@@ -42,14 +42,14 @@
     const details = el('details','pf-cookie-details');
     const summary = el('summary','');
     const inventory = el('p','');
-    const explanation = el('p','');
+    const explanation = el('p','pf-cookie-explanation');
     const privacy = el('a','pf-cookie-privacy'); privacy.href = '/legal/privacy/';
-    details.append(summary,inventory,explanation,privacy);
+    details.append(summary,inventory,privacy);
     const close = el('button','pf-cookie-ack'); close.type = 'button';
-    panel.append(title,intro,details,close);
+    panel.append(title,intro,details,explanation,close);
     const trigger = el('button','pf-cookie-trigger'); trigger.type = 'button';
     trigger.setAttribute('aria-controls',panel.id);
-    const footer = document.querySelector('.legal-links, .legal-footer-nav, #footer, .side-footer, .legal-page, footer') || document.body;
+    const footer = document.querySelector('.legal-links') || document.querySelector('.legal-footer-nav') || document.querySelector('#footer .footer-grid > div:last-child') || document.querySelector('.side-footer') || document.querySelector('#footer, footer, .legal-page') || document.body;
     footer.append(trigger);
     document.body.append(panel);
     function translate() {
