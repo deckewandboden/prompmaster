@@ -274,7 +274,7 @@ class LegalDocumentForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         protected = {'doc_type', 'version', 'content', 'valid_from'}
-        if self.instance.pk and protected.intersection(self.changed_data):
+        if not self.instance._state.adding and protected.intersection(self.changed_data):
             if self.instance.active or LegalAcceptance.objects.filter(document_id=self.instance.pk).exists():
                 raise forms.ValidationError(_('Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version.'))
         return cleaned
