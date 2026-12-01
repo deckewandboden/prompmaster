@@ -74,11 +74,12 @@ def _inject_v2_ui(data: bytes, *, language_cookie: str = 'de', prepaint_guard: b
         language = 'de'
     data = data.replace(html_tag, b'<html lang="' + language.encode('ascii') + b'">', 1)
     head_assets = (V2_PRO_STYLE if prepaint_guard else V2_STYLE)
+    head_assets += b'<link rel="stylesheet" href="/static/css/pf_cookie_notice.20261201.css">'
     if prepaint_guard:
         head_assets += V2_PREPAINT_GUARD
     script = V2_PRO_SCRIPT if prepaint_guard else V2_SCRIPT
     data = data.replace(head_marker, head_assets + head_marker, 1)
-    data = data.replace(body_marker, script + I18N_SCRIPT + body_marker, 1)
+    data = data.replace(body_marker, script + I18N_SCRIPT + b'<script defer src="/static/js/pf_cookie_notice.20261201.js"></script>' + body_marker, 1)
     return data
 
 
