@@ -40,6 +40,20 @@ class QuietHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
+        # Shared first-party cookie notice served through Django staticfiles in production.
+        notice_assets = {
+            '/static/js/pf_cookie_notice.20261201.js': 'application/javascript; charset=utf-8',
+            '/static/css/pf_cookie_notice.20261201.css': 'text/css; charset=utf-8',
+        }
+        asset_path = self.path.split('?', 1)[0]
+        if asset_path in notice_assets:
+            payload = (ROOT / 'backend' / asset_path.lstrip('/')).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', notice_assets[asset_path])
+            self.send_header('Content-Length', str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         # Production Caddy proxies /catalog.json to Django, where the seeded
         # Product/ProductPrice state decides whether checkout is available.
         # This smoke server is intentionally static, so emulate that live
@@ -189,8 +203,62 @@ def main() -> int:
             else:
                 browser = pw.webkit.launch(headless=True)
 
+            # Test a genuine first visit independently from the established visual
+            # and checkout smoke tests, which represent an acknowledged visit.
+            notice_page = browser.new_page(viewport={'width': 390, 'height': 844})
+            notice_page.goto(base, wait_until='networkidle')
+            notice = notice_page.locator('#pf-cookie-notice')
+            notice.wait_for(state='visible')
+            if any(cookie['name'] == 'pf_cookie_notice_v1' for cookie in notice_page.context.cookies()):
+                fail('cookie notice persisted before acknowledgement')
+            expected_titles = {
+                'de': 'Cookies und Datenschutz', 'en': 'Cookies and privacy',
+                'es': 'Cookies y privacidad', 'pt': 'Cookies e privacidade',
+                'tr': 'Çerezler ve gizlilik', 'ru': 'Файлы cookie и конфиденциальность',
+                'pl': 'Pliki cookie i prywatność', 'fr': 'Cookies et confidentialité',
+                'it': 'Cookie e privacy', 'nl': 'Cookies en privacy',
+            }
+            for language, heading in expected_titles.items():
+                notice_page.evaluate("(lang) => {document.documentElement.lang = lang;}", language)
+                notice_page.wait_for_function(
+                    "(title) => document.querySelector('#pf-cookie-title')?.textContent === title",
+                    arg=heading,
+                )
+            notice_page.evaluate("document.documentElement.lang = 'de'")
+            notice_page.locator('.pf-cookie-details summary').click()
+            if notice_page.locator('.pf-cookie-privacy').get_attribute('href') != '/legal/privacy/':
+                fail('cookie details privacy link is not first-party')
+            bounds = notice.bounding_box()
+            if not bounds or bounds['x'] < 0 or bounds['x'] + bounds['width'] > 391:
+                fail('cookie notice exceeds mobile viewport')
+            notice_page.screenshot(path=str(artifact_dir / f'{engine}-cookie-notice.png'))
+            notice_page.locator('.pf-cookie-ack').click()
+            notice.wait_for(state='hidden')
+            cookie = next((item for item in notice_page.context.cookies() if item['name'] == 'pf_cookie_notice_v1'), None)
+            if not cookie or cookie['value'] != 'ack' or cookie['path'] != '/' or cookie['sameSite'] != 'Lax':
+                fail('cookie acknowledgement missing or incorrectly scoped')
+            notice_page.reload(wait_until='networkidle')
+            notice_page.locator('.pf-cookie-ack').wait_for(state='attached')
+            notice_page.locator('#pf-cookie-notice').wait_for(state='hidden')
+            notice_page.locator('.pf-cookie-trigger').click()
+            notice_page.locator('#pf-cookie-notice').wait_for(state='visible')
+            notice_page.keyboard.press('Escape')
+            notice_page.locator('#pf-cookie-notice').wait_for(state='hidden')
+            notice_page.close()
+            print('COOKIE NOTICE BROWSER CONTRACT=PASS')
+
+            def acknowledged_context(**kwargs):
+                context = browser.new_context(**kwargs)
+                context.add_cookies([{'name': 'pf_cookie_notice_v1', 'value': 'ack', 'url': base}])
+                return context
+
+            def acknowledged_page(**kwargs):
+                page = browser.new_page(**kwargs)
+                page.context.add_cookies([{'name': 'pf_cookie_notice_v1', 'value': 'ack', 'url': base}])
+                return page
+
             for width, height in TARGETS:
-                page = browser.new_page(
+                page = acknowledged_page(
                     viewport={'width': width, 'height': height},
                     device_scale_factor=1,
                 )
@@ -518,7 +586,7 @@ def main() -> int:
 
             # Deterministic initial-state parity: disable motion so Firefox cannot
             # pass merely because a different animation frame happens to look close.
-            parity_context = browser.new_context(
+            parity_context = acknowledged_context(
                 viewport={'width': 1440, 'height': 1000},
                 device_scale_factor=1,
                 reduced_motion='reduce',
@@ -573,7 +641,7 @@ def main() -> int:
                 # canonical antialiased WebGL2 context has no EGL config, but a
                 # no-MSAA WebGL2 context is available. The page must retry on a
                 # fresh canvas and still use the exact same WebGL scene.
-                compat_page = browser.new_page(
+                compat_page = acknowledged_page(
                     viewport={'width': 1440, 'height': 1000},
                     device_scale_factor=1,
                 )
@@ -619,7 +687,7 @@ def main() -> int:
                 # Runtime context-loss acceptance: a browser may start on WebGL
                 # and lose the GPU context later. The old WebGL listeners must
                 # be torn down before the Canvas emergency renderer takes over.
-                context_loss_page = browser.new_page(
+                context_loss_page = acknowledged_page(
                     viewport={'width': 1440, 'height': 1000},
                     device_scale_factor=1,
                 )
@@ -694,7 +762,7 @@ def main() -> int:
                   const raw = document.querySelector('.head-stage')?.dataset.beaconProbe || '';
                   return raw ? raw.split(',').map(Number) : [];
                 }"""
-                beacon_webgl = browser.new_page(
+                beacon_webgl = acknowledged_page(
                     viewport={'width': 1440, 'height': 1000},
                     device_scale_factor=1,
                 )
@@ -754,7 +822,7 @@ def main() -> int:
                 webgl_probe = beacon_webgl.evaluate(async_probe_js)
                 beacon_webgl.close()
 
-                beacon_canvas = browser.new_page(
+                beacon_canvas = acknowledged_page(
                     viewport={'width': 1440, 'height': 1000},
                     device_scale_factor=1,
                 )
@@ -831,7 +899,7 @@ def main() -> int:
             # The public purchase surface belongs to the marketing frontend.
             # Exercise it here (rather than in the Django-only browser smoke)
             # and verify that it is wired to the real server-side checkout.
-            checkout_page = browser.new_page(
+            checkout_page = acknowledged_page(
                 viewport={'width': 1440, 'height': 1000},
                 device_scale_factor=1,
             )
@@ -897,7 +965,7 @@ def main() -> int:
                     (768, 1024),
                     (390, 844),
                 ):
-                    master_page = browser.new_page(
+                    master_page = acknowledged_page(
                         viewport={'width': master_width, 'height': master_height},
                         device_scale_factor=1,
                     )
@@ -924,7 +992,7 @@ def main() -> int:
             # enterprise clients where WebGL context creation is unavailable.
             # The product must still show a real head through Canvas2D without
             # asking users to change browser or GPU settings.
-            fallback_page = browser.new_page(
+            fallback_page = acknowledged_page(
                 viewport={'width': 1440, 'height': 1000},
                 device_scale_factor=1,
             )
@@ -1215,7 +1283,7 @@ def main() -> int:
             # Deterministic visual parity for the exact no-WebGL path. Freeze
             # motion in both renders so animation phase cannot hide a geometry,
             # brightness or lower-scene regression.
-            fallback_parity_context = browser.new_context(
+            fallback_parity_context = acknowledged_context(
                 viewport={'width': 1440, 'height': 1000},
                 device_scale_factor=1,
                 reduced_motion='reduce',
@@ -1271,7 +1339,7 @@ def main() -> int:
             # Pricing must remain usable even when a browser/proxy serves a stale
             # HTML response for /catalog.json. The embedded catalog is the safe
             # browser-independent fallback and preserves the agreed gross price.
-            pricing_page = browser.new_page(
+            pricing_page = acknowledged_page(
                 viewport={'width': 1440, 'height': 1000},
                 device_scale_factor=1,
             )
@@ -1299,7 +1367,7 @@ def main() -> int:
             # Automated 10-language browser acceptance, without asking the user
             # to inspect the UI. Keep immutable price, FAQ count and Free link.
             if engine == 'chromium':
-                localized = browser.new_page(
+                localized = acknowledged_page(
                     viewport={'width': 390, 'height': 844},
                     device_scale_factor=1,
                 )
