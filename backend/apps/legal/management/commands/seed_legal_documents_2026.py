@@ -10,6 +10,7 @@ from apps.notifications.models import EmailTemplate
 
 
 VERSION = '2026-09-28'
+PRIVACY_VERSION = '2026-12-01'
 
 
 class Command(BaseCommand):
@@ -107,7 +108,7 @@ Inhalte, Marken, Logos und sonstige geschützte Bestandteile von PROMPTFINISHER 
 
         privacy = """Datenschutzerklärung für PROMPTFINISHER
 
-Stand: 28.09.2026
+Stand: 01.12.2026
 
 1. Verantwortlicher
 Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
@@ -161,7 +162,15 @@ Für Zahlungen nutzen wir Mollie. Im Rahmen der Zahlungsabwicklung werden die hi
 Wir verwenden E-Mail zur Kontoverifizierung, Passwort- und Sicherheitskommunikation, Vertragsabwicklung, Lizenzinformation, Support, Zahlungsinformation sowie zur gesetzlich erforderlichen Bestätigung von Widerrufs- und Kündigungserklärungen. Je nach technischer Konfiguration erfolgt der Versand über den von netstyle eingesetzten Mailserver bzw. Microsoft Graph.
 
 8. Cookies und lokale Speicherung
-PROMPTFINISHER verwendet technisch notwendige Cookies bzw. vergleichbare Mechanismen für Anmeldung, Sitzungsschutz, CSRF-Schutz, Sicherheit und den sicheren Checkout. Nach dem derzeitigen technischen Stand setzt die öffentliche PROMPTFINISHER-Marketingseite keine Werbe-, Profiling- oder Webanalyse-Cookies ein. Für ausschließlich technisch erforderliche Speicherung und Zugriffe ist keine Einwilligung über einen Marketing-Cookie-Banner erforderlich. Werden künftig optionale Analyse- oder Marketingdienste eingeführt, wird die Einwilligungssteuerung vor deren Aktivierung entsprechend angepasst.
+PROMPTFINISHER verwendet eigene technisch notwendige Cookies für Anmeldung, Sitzungsschutz, CSRF-Schutz, Sicherheit, ausdrücklich gewählte Sprache und die lizenzbezogene Gerätebindung. Der Zugriff auf erforderliche Informationen erfolgt nach § 25 Abs. 2 Nr. 2 TDDDG; eine gegebenenfalls anschließende Verarbeitung personenbezogener Daten richtet sich nach den unter Punkt 4 beschriebenen Rechtsgrundlagen.
+
+- sessionid: Anmeldesitzung; Ende der Browsersitzung, serverseitig standardmäßig höchstens 8 Stunden und standardmäßig 30 Minuten Inaktivitätsgrenze; tatsächliche Grenzen richten sich nach der Sicherheitskonfiguration.
+- csrftoken: Schutz vor unberechtigten Formular- und API-Anfragen; standardmäßig 52 Wochen, soweit nicht vorzeitig ersetzt oder gelöscht.
+- promptfinisher_language: ausdrücklich gewählte Oberflächensprache; 365 Tage.
+- pm_device_v2: technisch erforderliche Gerätebindung der Pro-Lizenz; maximal 400 Tage; der frühere Cookie pm_device wird beim Wechsel auf die aktuelle Gerätebindung gelöscht.
+- pf_cookie_notice_v1: ausschließlich die auf ausdrückliche Betätigung gespeicherte Bestätigung des Cookie-Hinweises; 180 Tage; fester Wert ohne Nutzerkennung. Keine Tracking-Einwilligung.
+
+Der Cookie-Hinweis kann über „Cookie-Details“ jederzeit erneut geöffnet werden. Nutzer können gespeicherte Cookies in den Browsereinstellungen löschen. Das Entfernen technisch erforderlicher Cookies kann Anmeldung und Gerätebindung beeinträchtigen. Die öffentliche Marketingseite und das Produkt sehen derzeit keine optionalen Werbe-, Profiling- oder Webanalyse-Cookies vor. Optionale Dienste dürfen erst nach einer gesonderten, wirksamen Einwilligungssteuerung aktiviert werden. Der Cookie-Hinweis ersetzt diese nicht. Für die Zahlungsseite von Mollie gelten deren eigene Datenschutzinformationen.
 
 9. Empfänger und Kategorien von Empfängern
 Daten können im erforderlichen Umfang an folgende Empfänger übermittelt werden:
@@ -442,7 +451,7 @@ Erstellt am 28.09.2026. Die Angaben werden bei wesentlichen Änderungen an PROMP
             ).update(active=False)
             LegalDocument.objects.update_or_create(
                 doc_type=doc_type,
-                version=VERSION,
+                version=PRIVACY_VERSION if doc_type == 'privacy' else VERSION,
                 defaults={
                     'content': content.strip(),
                     'valid_from': now,
@@ -483,7 +492,7 @@ Erstellt am 28.09.2026. Die Angaben werden bei wesentlichen Änderungen an PROMP
 
         self.stdout.write(
             self.style.SUCCESS(
-                f'PROMPTFINISHER-Rechtstexte {VERSION} aktiviert: '
+                f'PROMPTFINISHER-Rechtstexte {VERSION} (Datenschutz {PRIVACY_VERSION}) aktiviert: '
                 + ', '.join(documents.keys())
             )
         )
