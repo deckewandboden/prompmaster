@@ -5,6 +5,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.legal.models import ConsumerContractDeclaration, LegalDocument
@@ -83,6 +84,60 @@ class CurrentLegalDocumentSeedTests(TestCase):
                 1,
             )
 
+    def test_privacy_revision_preserves_old_document(self):
+        old = LegalDocument.objects.create(
+            doc_type='privacy', version='2026-09-28',
+            content='Historischer Datenschutztext', valid_from=timezone.now(), active=True,
+        )
+        call_command('seed_legal_documents_2026', vat_id='DE123456789', stdout=StringIO())
+        old.refresh_from_db()
+        self.assertEqual(old.content, 'Historischer Datenschutztext')
+        self.assertFalse(old.active)
+        new = LegalDocument.objects.get(doc_type='privacy', active=True)
+        self.assertTrue(new.version.startswith('2026-12-01'))
+        self.assertIn('pf_cookie_notice_v1', new.content)
+        self.assertIn('180 Tage', new.content)
+        self.assertIn('pm_device_v2', new.content)
+
+    def test_reseed_preserves_previous_imprint_content(self):
+        call_command('seed_legal_documents_2026', vat_id='DE123456789', stdout=StringIO())
+        old = LegalDocument.objects.get(doc_type='imprint', active=True)
+        content, valid_from = old.content, old.valid_from
+        call_command('seed_legal_documents_2026', vat_id='DE987654321', stdout=StringIO())
+        old.refresh_from_db()
+        self.assertEqual(old.content, content)
+        self.assertEqual(old.valid_from, valid_from)
+        self.assertFalse(old.active)
+        self.assertNotEqual(LegalDocument.objects.get(doc_type='imprint', active=True).pk, old.pk)
+
+    def test_published_document_must_be_replaced_by_new_version(self):
+        from apps.core.admin_forms import LegalDocumentForm
+        existing = LegalDocument.objects.create(
+            doc_type='terms', version='old', content='Old terms',
+            valid_from=timezone.now(), active=True,
+        )
+        data = {
+            'doc_type': 'terms', 'version': 'old', 'content': 'Changed terms',
+            'valid_from': existing.valid_from.isoformat(), 'active': False,
+        }
+        edit = LegalDocumentForm(data, instance=existing)
+        self.assertFalse(edit.is_valid())
+        self.assertTrue(edit.non_field_errors())
+        data['version'] = 'new'
+        new = LegalDocumentForm(data)
+        self.assertTrue(new.is_valid(), new.errors)
+
+    def test_incomplete_dispute_resolution_details_fail_closed(self):
+        with self.assertRaises(CommandError):
+            call_command('seed_legal_documents_2026', vat_id='DE123456789',
+                         consumer_dispute='yes', dispute_name='', dispute_address='',
+                         dispute_url='', stdout=StringIO())
+        self.assertFalse(LegalDocument.objects.exists())
+
+    def test_vat_number_rejects_non_numeric_characters(self):
+        with self.assertRaises(CommandError):
+            call_command('seed_legal_documents_2026', vat_id='DEABCDEFGHI', stdout=StringIO())
+
     @override_settings(ENVIRONMENT='production')
     def test_production_seed_requires_verified_vat_id(self):
         with self.assertRaisesMessage(CommandError, 'NETSTYLE_VAT_ID'):
@@ -130,6 +185,7 @@ class ConsumerContractFunctionTests(TestCase):
         self.assertIsNotNone(declaration.submitted_at)
         queue.assert_called_once()
         self.assertContains(response, 'Widerruf eingegangen')
+        self.assertIn('no-store', response['Cache-Control'])
         self.assertContains(response, str(declaration.id))
 
     def test_cancellation_requires_reason_for_extraordinary_case(self):
@@ -164,6 +220,7 @@ class ConsumerContractFunctionTests(TestCase):
         self.assertEqual(declaration.cancellation_kind, 'ordinary')
         queue.assert_called_once()
         self.assertContains(response, 'Kündigung eingegangen')
+        self.assertIn('no-store', response['Cache-Control'])
 
 
     def test_public_legal_layout_groups_language_selector_inside_branded_header(self):
@@ -184,6 +241,9 @@ class ConsumerContractFunctionTests(TestCase):
                 self.assertLess(html.index('data-language-switcher'), html.index('</header>'))
                 self.assertIn('name="csrfmiddlewaretoken"', html)
                 self.assertIn('method="post"', html)
+                self.assertEqual(html.count('/static/js/pf_cookie_notice.20261201.js'), 1)
+                self.assertEqual(html.count('/static/css/pf_cookie_notice.20261201.css'), 1)
+                self.assertIn('no-store', response['Cache-Control'])
         css = (Path(__file__).resolve().parents[2] / 'static/css/app.css').read_text(encoding='utf-8')
         self.assertIn('.legal-page-head .language-switcher', css)
         self.assertIn('.legal-page .legal-action-form .helptext', css)
