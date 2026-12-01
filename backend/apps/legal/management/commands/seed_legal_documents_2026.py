@@ -1,4 +1,7 @@
 import os
+import re
+from hashlib import sha256
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -28,6 +31,9 @@ class Command(BaseCommand):
                 'Standard: NETSTYLE_VAT_ID aus der Umgebung.'
             ),
         )
+        parser.add_argument('--dispute-name', default=os.getenv('NETSTYLE_CONSUMER_DISPUTE_NAME', ''))
+        parser.add_argument('--dispute-address', default=os.getenv('NETSTYLE_CONSUMER_DISPUTE_ADDRESS', ''))
+        parser.add_argument('--dispute-url', default=os.getenv('NETSTYLE_CONSUMER_DISPUTE_URL', ''))
         parser.add_argument(
             '--consumer-dispute',
             choices=('no', 'yes'),
@@ -48,11 +54,18 @@ class Command(BaseCommand):
                     'absichtlich nicht aus externen Verzeichnissen übernommen.'
                 )
             vat_id = 'STAGING – nicht produktiv'
-        elif not vat_id.upper().startswith('DE') or len(vat_id.replace(' ', '')) != 11:
+        elif not re.fullmatch(r'DE[0-9]{9}', vat_id.replace(' ', '').upper()):
             raise CommandError('USt-IdNr. muss im Format DE123456789 angegeben werden.')
         else:
             vat_id = vat_id.replace(' ', '').upper()
         dispute = options['consumer_dispute']
+        dispute_name = (options['dispute_name'] or '').strip()
+        dispute_address = (options['dispute_address'] or '').strip()
+        dispute_url = (options['dispute_url'] or '').strip()
+        if dispute == 'yes':
+            parsed = urlsplit(dispute_url)
+            if not dispute_name or not dispute_address or parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
+                raise CommandError('Verifizierte Verbraucherschlichtungsstelle mit Name, Anschrift und HTTPS-Webseite erforderlich.')
 
         dispute_text = (
             'Verbraucherstreitbeilegung\n'
@@ -63,7 +76,7 @@ class Command(BaseCommand):
             'Verbraucherstreitbeilegung\n'
             'Die netstyle Informationstechnik GmbH ist bereit, an einem '
             'Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen. '
-            'Die konkret zuständige Stelle ist vor Aktivierung dieser Variante intern zu ergänzen.'
+            f'Zuständige Verbraucherschlichtungsstelle: {dispute_name}, {dispute_address}, {dispute_url}.'
         )
 
         imprint = f"""Impressum
@@ -445,19 +458,28 @@ Erstellt am 28.09.2026. Die Angaben werden bei wesentlichen Änderungen an PROMP
 
         now = timezone.now()
         for doc_type, content in documents.items():
-            LegalDocument.objects.filter(
-                doc_type=doc_type,
-                active=True,
+            content = content.strip()
+            version = PRIVACY_VERSION if doc_type == 'privacy' else VERSION
+            existing = LegalDocument.objects.filter(doc_type=doc_type, version=version).first()
+            # LegalAcceptance references a specific document row. Never overwrite
+            # previously published content or its original valid_from timestamp.
+            if existing and existing.content != content:
+                version = f"{version}-{sha256(content.encode('utf-8')).hexdigest()[:12]}"
+                existing = LegalDocument.objects.filter(doc_type=doc_type, version=version).first()
+            if existing and existing.content != content:
+                raise CommandError(f'Konflikt der Rechtstextversion {doc_type}/{version}.')
+            LegalDocument.objects.filter(doc_type=doc_type, active=True).exclude(
+                version=version,
             ).update(active=False)
-            LegalDocument.objects.update_or_create(
-                doc_type=doc_type,
-                version=PRIVACY_VERSION if doc_type == 'privacy' else VERSION,
-                defaults={
-                    'content': content.strip(),
-                    'valid_from': now,
-                    'active': True,
-                },
-            )
+            if existing:
+                if not existing.active:
+                    existing.active = True
+                    existing.save(update_fields=['active', 'updated_at'])
+            else:
+                LegalDocument.objects.create(
+                    doc_type=doc_type, version=version, content=content,
+                    valid_from=now, active=True,
+                )
 
         templates = {
             'withdrawal_received': (
