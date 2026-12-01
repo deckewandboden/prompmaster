@@ -2,6 +2,7 @@ from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 
@@ -110,6 +111,7 @@ def _resolve_consumer_contract_end(email, order_number):
     )
     return latest.date() if latest else None
 
+@never_cache
 def contract_withdrawal(request):
     from django.utils import timezone
 
@@ -168,6 +170,7 @@ def contract_withdrawal(request):
     )
 
 
+@never_cache
 def contract_cancellation(request):
     from django.utils import timezone
 
