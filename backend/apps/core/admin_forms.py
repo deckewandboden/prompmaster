@@ -10,7 +10,7 @@ from apps.companies.forms import CompanyForm
 from apps.companies.models import Company
 from apps.core.models import Lead
 from apps.catalog.models import Feature, Product, ProductEntitlement
-from apps.legal.models import LegalDocument, RetentionPolicy
+from apps.legal.models import LegalAcceptance, LegalDocument, RetentionPolicy
 from apps.notifications.models import EmailTemplate
 
 
@@ -271,6 +271,14 @@ class ServiceAccountForm(forms.Form):
 
 
 class LegalDocumentForm(forms.ModelForm):
+    def clean(self):
+        cleaned = super().clean()
+        protected = {'doc_type', 'version', 'content', 'valid_from'}
+        if self.instance.pk and protected.intersection(self.changed_data):
+            if self.instance.active or LegalAcceptance.objects.filter(document_id=self.instance.pk).exists():
+                raise forms.ValidationError(_('Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version.'))
+        return cleaned
+
     class Meta:
         model = LegalDocument
         fields = ['doc_type', 'version', 'content', 'valid_from', 'active']
