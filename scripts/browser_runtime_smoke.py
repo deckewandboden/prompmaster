@@ -3177,14 +3177,17 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
                       const footer = card.querySelector(':scope > .card-action-row');
                       const cr = card.getBoundingClientRect();
                       const fr = footer.getBoundingClientRect();
+                      const br = footer.querySelector('button').getBoundingClientRect();
                       return {
                         bottomGap: cr.bottom - fr.bottom,
-                        rightGap: cr.right - fr.right,
+                        rightGap: cr.right - br.right,
                         justify: getComputedStyle(footer).justifyContent,
                       };
                     }"""
                 )
-                if footer_position['bottomGap'] > 22 or footer_position['justify'] != 'flex-end':
+                if (footer_position['bottomGap'] > 22 or footer_position['rightGap'] > 22
+                        or footer_position['bottomGap'] < 0 or footer_position['rightGap'] < 0
+                        or footer_position['justify'] not in {'flex-end', 'flow-end', 'end'}):
                     raise AssertionError(
                         f'admin license assignment action is not pinned bottom-right: {footer_position}'
                     )
