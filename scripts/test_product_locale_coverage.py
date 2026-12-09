@@ -26,7 +26,7 @@ UNTRANSLATED_IDENTIFIERS = {
     "CopilotPROMPTFINISHER Free",
     "CopilotPROMPTFINISHER Pro für Outlook",
     "CopilotPROMPTFINISHER Pro anfragen",  # catalog translates this explicitly
-    "PRO", "FREE", "info@netstyle.de",
+    "PRO", "FREE", "info@netstyle.de", "GitHub Copilot",
 }
 UNTRANSLATED_IDENTIFIERS.remove("CopilotPROMPTFINISHER Pro anfragen")
 
@@ -87,6 +87,7 @@ class ProductLanguageCoverageTests(unittest.TestCase):
                 '28 weitere Pro-Bereiche ausblenden ▴',
                 'Fortschritt der Prompt-Konfiguration',
                 'Ausgewählt', 'Informationen vergleichen', 'Management-Briefing', 'Unterschiede, Gemeinsamkeiten und Entscheidungspunkte herausarbeiten.', 'Kernaussagen, Risiken und nächste Schritte für Entscheider.', 'Stichpunkte', 'Fließtext', 'Beispiel: Die wichtigsten Aussagen, Entscheidungen und nächsten Schritte kompakt zusammenfassen.', 'Beschreiben Sie kurz, was die Zusammenfassung für Sie leisten soll.', 'Fügen Sie hier Text, Notizen oder Informationen ein. Alternativ stellen Sie den Inhalt später im Copilot-Chat bereit.', 'Optional. Ohne Inhalt hier muss die Quelle beim Einfügen des fertigen Prompts in Copilot bereitgestellt oder eindeutig referenziert werden.', 'Offene Fragen', 'Offene Fragen · PRO', 'Termine', 'Termine · PRO', 'Zahlen / Fakten', 'Zahlen / Fakten · PRO']
+        keys += ['Konkrete Information eingeben', 'Copilot-Bereich suchen …', 'Meine Angaben / bereitgestellte Inhalte', 'Microsoft-365-Arbeitskontext', 'Power Platform, Power BI, Fabric und Copilot Studio', 'Dynamics, Security, Azure, GitHub und Viva', 'Erstelle aus den angegebenen Inhalten ein kompaktes Management-Briefing mit Kernaussagen, Auswirkungen, Risiken, offenen Punkten und klaren nächsten Schritten.']
         keys += [key.replace('CopilotPROMPTFINISHER', 'PROMPTFINISHER')
                  for key in translated
                  if key.startswith('Microsoft, Microsoft 365 und Copilot sind Marken')

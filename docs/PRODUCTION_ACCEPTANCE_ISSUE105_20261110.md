@@ -1,4 +1,4 @@
-# Produktionsabnahme #105 – Arbeitsstand 12.11.2026
+# Produktionsabnahme #105 – Arbeitsstand 09.12.2026
 
 **Gesamtstatus: NICHT ABGENOMMEN.** Kein Merge, kein Produktionsdeployment.
 
@@ -81,7 +81,7 @@ Weitere Beobachtungen: Mollie als nicht konfiguriert angezeigt. Letzte Sicherung
 | FREE-15 | Pro-Vorschauhinweis EN | FAIL | Satz PROMPTFINISHER Pro erweitert Apps, Rollen und Business-Prompts. Microsoft 365 Copilot wird separat lizenziert. bleibt deutsch. Korrektur im PR ergänzt; Live-Retest offen. |
 | FREE-11 | Alle Auswahlkombinationen, Edit-Sprünge, Fokuslimit, Tastatur, Kopierfehler | BLOCKED | Nur oben genannter Summarize-Ablauf geprüft. |
 | AUTH-01 | Pro anonym öffnen | PASS | Weiterleitung zu Anmeldung mit next=/pro/. |
-| AUTH-02 | Erfolgreiche Anmeldung einschließlich 2FA | PASS | Am 11.11. und 12.11. sicher angemeldet; sichtbarer Backendzugriff als PromptMaster Admin / Super administrateur. Abmeldung separat noch offen. |
+| AUTH-02 | Erfolgreiche Anmeldung einschließlich 2FA | PASS | Am 11.11. und 12.11. sicher angemeldet; sichtbarer Backendzugriff als Admin / Super administrateur. Abmeldung separat noch offen. |
 | AUTH-03 | Registrierung / Verifikation / Passwort vergessen | BLOCKED | Testpostfach und abgesicherter Mailpfad fehlen; keine Mail ausgelöst. |
 | AUTH-04 | 2FA / Wiederherstellung / Sitzung / Rate Limit | BLOCKED | Positiver 2FA-Ablauf PASS (AUTH-02); Wiederherstellung, Abmeldung, Sitzungsgrenzen und Rate Limit noch offen. Keine Sperrversuche auf echten Konten. |
 | PRO-01 | Alle 215 Aufgaben inkl. Quelle, Ausgabe, Kopieren, Rating | BLOCKED | Authentifizierter Pro-Zugriff am 11.11. vorhanden; Aufgaben-Einzelprüfung noch offen, Einzelinventar unten. |
@@ -379,3 +379,28 @@ Für d8bfdcbbfd01797932b96af2d12c17b3db8608ca sind alle fünf Workflows complete
 - Live Free Locale Read-only: https://github.com/deckewandboden/prompmaster/actions/runs/42857619309
 
 Die anschließende Backend-Sprachkorrektur benötigt neue CI. Keine Produktionsfreigabe aus diesen Build-Nachweisen ableiten.
+
+
+### Pro-Einzelprüfung 12.11.2026 (EN)
+
+| ID | Prüfung | Status | Nachweis / Grenze |
+|---|---|---|---|
+| PRO-LIVE-01 | Copilot Chat / PM20-003 Pflichtfeld | PASS | Ohne Inhalt: 88 %, Meldung Content / reference fehlt, Kopieren deaktiviert. |
+| PRO-LIVE-02 | PM20-003 erzeugen | PASS | Synthetisches Projekt Alpha mit drei erledigten und zwei offenen Aufgaben, ohne vereinbarte Frist; Eingabe unverändert im englischen Prompt. Zielgruppe Project team, Schwerpunkte Key points/Decisions/Tasks, Executive summary, Concise, Professional enthalten. Quellen- und Nicht-Erfinden-Regeln vorhanden; 100 %. |
+| PRO-LIVE-03 | PM20-003 kopieren | PASS | Zwischenablage enthält den vollständigen synthetischen Eingabesatz. |
+| PRO-LIVE-04 | Bewertungsdialog | PASS | Rate prompt öffnet fünf Sterne-Buttons. Keine Bewertung abgesendet. |
+| PRO-LIVE-05 | Reset | PASS | Ausgabe leer und Kopieren deaktiviert. |
+| PRO-LIVE-06 | App-Suche Excel | FAIL | Word und weitere 16 M365-Kacheln bleiben sichtbar, obwohl pmv2-search-hidden korrekt gesetzt wird. CSS-Spezifität von .pmv2 .app-card mit display:flex!important überstimmt die bisherige Ausblendregel. Fix präzisiert Ausblendselektor. Browserregression prüft nun tatsächliche Sichtbarkeit statt nur Klassen. Live-Retest offen. |
+| PRO-LIVE-07 | Englische Pro-Resttexte | FAIL | Pflichtfeld- und Suchplatzhalter, Quellenmodus, Gruppenbeschreibungen und Management-Briefing-Beschreibung deutsch; GitHub Copilot als GitHub Co-pilot. Ergänzt/korrigiert im PR; Live-Retest offen. |
+| PRO-LIVE-08 | Bewertung absenden | BLOCKED | Keine Qualitätskennzahl aus synthetischer Abnahme in Produktion gespeichert. Isolierter Bewertungsdatensatz noch nicht nachgewiesen. |
+
+Einmalige Zeitüberschreitungen beim Lesen des Pro-Tabs wurden durch Screenshot und anschließende erfolgreiche Interaktion aufgelöst. Kein Produkt-Ausfall daraus abgeleitet. PM20-003 EN ist nur für obige Auswahl geprüft; die vollständige Aufgaben-/Sprachkombinationszeile bleibt BLOCKED, solange weitere Varianten offen sind.
+
+
+## Wiederaufnahme 09.12.2026
+
+Historische Browsernachweise vom November sind keine erneute Produktionsabnahme. Am 09.12. erneut im Browser belegt: öffentliche Startseite DE lädt, Free-/Pro-Navigation und Sprachwahl angezeigt, Lizenzrechner weiterhin mit Kauf vorübergehend nicht verfügbar. Authentifizierte Dezember-Prüfung und aktueller Produktions-SHA-Abgleich noch offen.
+
+GitHub-Abgleich: PR #110 weiterhin Draft, nicht gemergt. Head e0d4815686f418bd94aff17684f5963d1a623475 hatte drei grüne Workflows, aber CI und Full Dependency Security FAIL. CI-Log nennt ausschließlich den alten Produktnamen in der Dokumentation als Fehler des Static-/Bootstrap-Gates; die Dokumentation ist korrigiert. Der Security-Befund des Backup-Images wird durch die bereits auf main gemergten Updates aus #111 übernommen. Main 394ef301dc38cdd0a1c477c1f4084c0c311bbf62 enthält außerdem #112, #114 und #115. Diese Änderungen wurden konfliktfrei in den Arbeitszweig integriert, damit Login-Sprachfix, Pro-Header und Dashboard-KPIs erhalten bleiben.
+
+Die vorbereitete Pro-Suchkorrektur, deren Test jetzt gerenderte Sichtbarkeit prüft, die weiteren Pro-Sprachkorrekturen und die November-Pro-Nachweise werden zusammen mit diesem Branch-Abgleich nach GitHub übertragen. Lokale vollständige Prüfungen und neue SHA-bezogene CI sind erneut erforderlich. Keine Änderungen oder Bereinigung am Produktionsserver vorgenommen; kritische November-Betriebsbefunde bleiben bis zur neuen Messung offen.
