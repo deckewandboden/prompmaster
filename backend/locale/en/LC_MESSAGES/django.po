@@ -3815,3 +3815,12 @@ msgstr "License management / renewal"
 
 msgid "Jetzt trotzdem PROMPTFINISHER Pro starten"
 msgstr "Open PROMPTFINISHER Pro anyway"
+
+msgid "Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version."
+msgstr "Previously published or accepted legal documents require a new version."
+
+msgid "Vertragsreferenz"
+msgstr "Contract reference"
+
+msgid "Geben Sie eine Vertrags-, Bestell- oder Kundennummer an."
+msgstr "Enter a contract, order or customer number."
