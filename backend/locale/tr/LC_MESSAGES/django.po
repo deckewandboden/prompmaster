@@ -3815,3 +3815,12 @@ msgstr "Lisans yönetimi / yenileme"
 
 msgid "Jetzt trotzdem PROMPTFINISHER Pro starten"
 msgstr "Yine de PROMPTFINISHER Pro'yu aç"
+
+msgid "Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version."
+msgstr "Daha önce yayımlanmış veya kabul edilmiş hukuki belgeler için yeni bir sürüm gereklidir."
+
+msgid "Vertragsreferenz"
+msgstr "Sözleşme referansı"
+
+msgid "Geben Sie eine Vertrags-, Bestell- oder Kundennummer an."
+msgstr "Sözleşme, sipariş veya müşteri numarası girin."
