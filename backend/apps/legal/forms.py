@@ -12,8 +12,8 @@ class WithdrawalDeclarationForm(forms.Form):
     )
     contract_reference = forms.CharField(
         max_length=160,
-        label=_('Vertrag / Bestellung / Kundennummer'),
-        help_text=_('Zum Beispiel Bestellnummer oder Kundennummer.'),
+        label=_('Vertragsreferenz'),
+        help_text=_('Geben Sie eine Vertrags-, Bestell- oder Kundennummer an.'),
     )
 
 
