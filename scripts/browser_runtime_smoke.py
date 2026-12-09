@@ -256,8 +256,10 @@ def _backend_fixture() -> dict:
 
     now = timezone.now()
     password = 'BrowserSmoke!2026-Strong'
-    admin_secret = 'JBSWY3DPEHPK3PXP'
-    customer_secret = 'MFRGGZDFMZTWQ2LK'
+    # Fresh 160-bit test-only secrets; current PyOTP enforces a 112-bit minimum.
+    import pyotp
+    admin_secret = pyotp.random_base32()
+    customer_secret = pyotp.random_base32()
 
     def upsert_user(email, first, last, *, secret='', staff=False, superuser=False):
         user, _ = User.objects.get_or_create(
