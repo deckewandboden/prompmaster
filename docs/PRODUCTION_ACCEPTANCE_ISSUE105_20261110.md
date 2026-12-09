@@ -404,3 +404,11 @@ Historische Browsernachweise vom November sind keine erneute Produktionsabnahme.
 GitHub-Abgleich: PR #110 weiterhin Draft, nicht gemergt. Head e0d4815686f418bd94aff17684f5963d1a623475 hatte drei grüne Workflows, aber CI und Full Dependency Security FAIL. CI-Log nennt ausschließlich den alten Produktnamen in der Dokumentation als Fehler des Static-/Bootstrap-Gates; die Dokumentation ist korrigiert. Der Security-Befund des Backup-Images wird durch die bereits auf main gemergten Updates aus #111 übernommen. Main 394ef301dc38cdd0a1c477c1f4084c0c311bbf62 enthält außerdem #112, #114 und #115. Diese Änderungen wurden konfliktfrei in den Arbeitszweig integriert, damit Login-Sprachfix, Pro-Header und Dashboard-KPIs erhalten bleiben.
 
 Die vorbereitete Pro-Suchkorrektur, deren Test jetzt gerenderte Sichtbarkeit prüft, die weiteren Pro-Sprachkorrekturen und die November-Pro-Nachweise werden zusammen mit diesem Branch-Abgleich nach GitHub übertragen. Lokale vollständige Prüfungen und neue SHA-bezogene CI sind erneut erforderlich. Keine Änderungen oder Bereinigung am Produktionsserver vorgenommen; kritische November-Betriebsbefunde bleiben bis zur neuen Messung offen.
+
+
+### Dezember-Browser und CI-Nachtrag
+
+- PASS (09.12.): Startseite nacheinander EN, ES, PT, TR, RU, PL, FR, IT, NL und zurück DE umgeschaltet; lokalisierte Hauptüberschriften angezeigt. Dies belegt Umschaltung und Rendering, keine vollständige sprachliche Einzelabnahme.
+- PASS: Navigationsanker Funktionen erreicht /#funktionen. Übrige Anker nicht erneut bestätigt; Browsersteuerung meldete Zeitüberschreitungen. Keine Produktfehler daraus abgeleitet.
+- PASS: /login/ führt zu /auth/login/; deutsche Anmeldung, Konto anlegen und Passwort vergessen sichtbar. Keine aktive authentifizierte Sitzung vorhanden.
+- CI Head 1e2857a349e4c8b3bb27f0247afeceae1a0461ec: Live Free Locale Run 48314095337 scheitert vor Testbeginn bei Browserinstallation: Playwright 1.56 unterstützt chromium auf ubuntu26.04-x64 nicht. Prüfjob deshalb auf ubuntu-24.04 festgelegt; Testumfang unverändert. Kein Live-FAIL der Website aus diesem Installationsfehler abgeleitet.
