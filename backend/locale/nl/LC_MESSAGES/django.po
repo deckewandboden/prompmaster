@@ -3870,3 +3870,12 @@ msgstr "Licentiebeheer / verlenging"
 
 msgid "Jetzt trotzdem PROMPTFINISHER Pro starten"
 msgstr "PROMPTFINISHER Pro toch openen"
+
+msgid "Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version."
+msgstr "Voor reeds gepubliceerde of geaccepteerde juridische documenten is een nieuwe versie vereist."
+
+msgid "Vertragsreferenz"
+msgstr "Contractreferentie"
+
+msgid "Geben Sie eine Vertrags-, Bestell- oder Kundennummer an."
+msgstr "Voer een contract-, bestel- of klantnummer in."

@@ -3881,3 +3881,12 @@ msgstr "Gestion des licences / renouvellement"
 
 msgid "Jetzt trotzdem PROMPTFINISHER Pro starten"
 msgstr "Ouvrir quand même PROMPTFINISHER Pro"
+
+msgid "Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version."
+msgstr "Les documents juridiques déjà publiés ou acceptés nécessitent une nouvelle version."
+
+msgid "Vertragsreferenz"
+msgstr "Référence du contrat"
+
+msgid "Geben Sie eine Vertrags-, Bestell- oder Kundennummer an."
+msgstr "Indiquez un numéro de contrat, de commande ou de client."

@@ -82,6 +82,23 @@ def _inject_v2_ui(data: bytes, *, language_cookie: str = 'de', prepaint_guard: b
     return data
 
 
+def _inject_cookie_notice(data: bytes) -> bytes:
+    """Apply first-party privacy chrome to both current and rollback routes.
+    The verified source assets on disk remain unchanged.
+    """
+    for old, new in (
+        (b'https://netstyle.de/public_pictures/netstyle%20Logo%20OHNE%20Netz%20FREIGESTELLT.png',
+         b'/static/brand/promptfinisher-logo-hq.png'),
+        (b'https://www.netstyle.de/impressum/', b'/legal/imprint/'),
+        (b'https://www.netstyle.de/datenschutzerklaerung/', b'/legal/privacy/'),
+        (b'https://www.netstyle.de/cookie-richtlinie-eu/', b'/legal/privacy/'),
+    ):
+        data = data.replace(old, new)
+    data = data.replace(b'</head>', b'<link rel="stylesheet" href="/static/css/pf_cookie_notice.20261201.css"></head>', 1)
+    data = data.replace(b'</body></html>', b'<script defer src="/static/js/pf_cookie_notice.20261201.js"></script></body></html>', 1)
+    return data
+
+
 def _remove_v2_source_status(data: bytes) -> bytes:
     """Hide internal prompt-source indicators on current Free/Pro V2.
 
@@ -287,7 +304,7 @@ def _pro_runtime_response(request, *, ui_v2=False):
             logger.exception('PROMPTFINISHER Pro V2 UI injection failed')
             return render(request, 'proaccess/asset_missing.html', status=503)
 
-    response = HttpResponse(data, content_type='text/html; charset=utf-8')
+    response = HttpResponse(_inject_cookie_notice(data), content_type='text/html; charset=utf-8')
     response['Cache-Control'] = 'private, no-store'
     if not internal_staff and not request.COOKIES.get(DEVICE_COOKIE):
         _set_device_cookie(response, _device_cookie(request))
@@ -346,7 +363,7 @@ def _free_runtime_response(request, *, ui_v2=False):
             logger.exception('PROMPTFINISHER Free V2 UI injection failed')
             return HttpResponse('PROMPTFINISHER Free ist vorübergehend nicht verfügbar.', status=503)
 
-    response = HttpResponse(data, content_type='text/html; charset=utf-8')
+    response = HttpResponse(_inject_cookie_notice(data), content_type='text/html; charset=utf-8')
     response['Cache-Control'] = (
         'private, no-store'
         if ui_v2

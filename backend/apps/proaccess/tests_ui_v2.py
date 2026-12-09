@@ -60,7 +60,13 @@ class PROMPTFINISHERV2RouteIsolationTests(TestCase):
             'netstyle%20Logo%20OHNE%20Netz%20FREIGESTELLT.png'
         )
         self.assertNotIn(remote_logo, current_html)
-        self.assertIn(remote_logo, legacy_html)
+        self.assertNotIn(remote_logo, legacy_html)
+        self.assertIn('/static/brand/promptfinisher-logo-hq.png', legacy_html)
+        for html in (current_html, legacy_html):
+            self.assertEqual(html.count('/static/js/pf_cookie_notice.20261201.js'), 1)
+            self.assertEqual(html.count('/static/css/pf_cookie_notice.20261201.css'), 1)
+            self.assertIn('href="/legal/privacy/"', html)
+            self.assertNotIn('https://www.netstyle.de/cookie-richtlinie-eu/', html)
 
         # Free V2 intentionally removes the obsolete internal copy/source
         # status node. Account for that one V2-only DOM removal while proving
@@ -80,7 +86,7 @@ class PROMPTFINISHERV2RouteIsolationTests(TestCase):
             '',
         ).replace(
             'data:image/gif;base64,R0lGODlhAQABAAAAACw=',
-            remote_logo,
+            '/static/brand/promptfinisher-logo-hq.png',
         )
         stripped = re.sub(
             r'<meta name="pm-free-compose" content="server" data-csrf="[A-Za-z0-9]+">',
@@ -153,7 +159,13 @@ class PROMPTFINISHERV2RouteIsolationTests(TestCase):
             'netstyle%20Logo%20OHNE%20Netz%20FREIGESTELLT.png'
         )
         self.assertNotIn(remote_logo, current_html)
-        self.assertIn(remote_logo, legacy_html)
+        self.assertNotIn(remote_logo, legacy_html)
+        self.assertIn('/static/brand/promptfinisher-logo-hq.png', legacy_html)
+        for html in (current_html, legacy_html):
+            self.assertEqual(html.count('/static/js/pf_cookie_notice.20261201.js'), 1)
+            self.assertEqual(html.count('/static/css/pf_cookie_notice.20261201.css'), 1)
+            self.assertIn('href="/legal/privacy/"', html)
+            self.assertNotIn('https://www.netstyle.de/cookie-richtlinie-eu/', html)
 
         # V2 hides the internal source/provenance status without deleting the
         # node that the Pro server bridge updates during catalog/composition

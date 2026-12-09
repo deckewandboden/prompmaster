@@ -10,8 +10,11 @@ RUN --mount=type=secret,id=pf_staging_ca,required=false \
       export SSL_CERT_FILE=/tmp/pf-staging-ca-combined.pem; \
       trap 'rm -f /tmp/pf-staging-ca-combined.pem /tmp/pf-staging-apt.conf' EXIT; \
     fi; \
-    apt-get update && apt-get install -y --no-install-recommends curl postgresql-client gettext zlib1g \
+    apt-get update && apt-get install -y --no-install-recommends curl postgresql-client gettext zlib1g libzstd1 libc6 libc-bin libssl3t64 openssl openssl-provider-legacy \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' zlib1g)" ge '1:1.3.dfsg+really1.3.1-1+deb13u1' \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge '1.5.7+dfsg-1+deb13u1' \
+    && for package in libc6 libc-bin; do dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '2.41-12+deb13u6' || exit 1; done \
+    && for package in libssl3t64 openssl openssl-provider-legacy; do dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '3.5.10-1~deb13u1' || exit 1; done \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt /tmp/requirements.txt
 RUN --mount=type=secret,id=pf_staging_ca,required=false \

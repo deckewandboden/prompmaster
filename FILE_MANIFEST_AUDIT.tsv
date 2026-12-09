@@ -131,3 +131,6 @@ scripts/audit_public_asset_parity.py	0	text-not-byte-validated	test
 scripts/test_public_asset_parity.py	0	text-not-byte-validated	test
 .github/workflows/public-asset-parity.yml	0	text-not-byte-validated	active-ci
 scripts/test_browser_totp_submit.py	0	text-not-byte-validated	test
+backend/static/css/pf_cookie_notice.20261201.css	0	text-not-byte-validated	active-backend
+backend/static/js/pf_cookie_notice.20261201.js	0	text-not-byte-validated	active-backend
+docs/PRIVACY_LEGAL_AUDIT_2026-12-01.md	0	text-not-byte-validated	documentation

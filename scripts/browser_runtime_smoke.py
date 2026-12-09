@@ -256,8 +256,10 @@ def _backend_fixture() -> dict:
 
     now = timezone.now()
     password = 'BrowserSmoke!2026-Strong'
-    admin_secret = 'JBSWY3DPEHPK3PXP'
-    customer_secret = 'MFRGGZDFMZTWQ2LK'
+    # Fresh 160-bit test-only secrets; current PyOTP enforces a 112-bit minimum.
+    import pyotp
+    admin_secret = pyotp.random_base32()
+    customer_secret = pyotp.random_base32()
 
     def upsert_user(email, first, last, *, secret='', staff=False, superuser=False):
         user, _ = User.objects.get_or_create(
@@ -2040,6 +2042,13 @@ def _browser_product_locale_acceptance(page, base: str, product: str) -> None:
     page.set_viewport_size({'width': 1440, 'height': 1000})
 
 
+def _context_with_cookie_ack(browser, base, **kwargs):
+    """Existing product workflows represent a user who has dismissed the notice."""
+    context = browser.new_context(**kwargs)
+    context.add_cookies([{'name': 'pf_cookie_notice_v1', 'value': 'ack', 'url': base}])
+    return context
+
+
 def run_backend_ui_smoke(browser, fixture=None) -> None:
     if os.getenv('BACKEND_UI_BROWSER_SMOKE') != '1':
         return
@@ -2067,7 +2076,27 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
     try:
         _wait_http(base + 'health/live/', process)
 
-        public_context = browser.new_context(viewport={'width': 1440, 'height': 900})
+        # The notice is first-party and must persist across the public product
+        # and authentication surfaces, independently of other workflow tests.
+        notice_context = browser.new_context(viewport={'width': 390, 'height': 844})
+        notice_page = notice_context.new_page()
+        notice_page.goto(base + 'auth/login/', wait_until='networkidle')
+        notice_page.locator('#pf-cookie-notice').wait_for(state='visible')
+        if any(c['name'] == 'pf_cookie_notice_v1' for c in notice_context.cookies()):
+            raise AssertionError('Cookie acknowledgement created before user action')
+        notice_page.locator('.pf-cookie-ack').click()
+        notice_page.locator('#pf-cookie-notice').wait_for(state='hidden')
+        notice_page.goto(base + 'free/', wait_until='domcontentloaded')
+        notice_page.locator('.pf-cookie-trigger').wait_for(state='attached')
+        notice_page.locator('#pf-cookie-notice').wait_for(state='hidden')
+        notice_page.locator('.pf-cookie-trigger').click()
+        notice_page.locator('#pf-cookie-notice').wait_for(state='visible')
+        notice_page.keyboard.press('Escape')
+        notice_page.locator('#pf-cookie-notice').wait_for(state='hidden')
+        notice_context.close()
+        print('COOKIE NOTICE CROSS-SURFACE CONTRACT=PASS')
+
+        public_context = _context_with_cookie_ack(browser, base, viewport={'width': 1440, 'height': 900})
         public_page = public_context.new_page()
 
         # Compiled-catalog browser acceptance for all ten UI languages.
@@ -2143,7 +2172,7 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
                 'company_name': 'Browser Registration GmbH',
             },
         ):
-            registration_context = browser.new_context(
+            registration_context = _context_with_cookie_ack(browser, base, 
                 viewport={'width': 1440, 'height': 1000}
             )
             registration_page = registration_context.new_page()
@@ -2779,7 +2808,7 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
         # One public login serves ordinary customer users too. A company member
         # without a Pro seat must land in the customer portal, must not see a
         # Pro launch link, and must never enter the netstyle security domain.
-        member_context = browser.new_context(viewport={'width': 1440, 'height': 1000})
+        member_context = _context_with_cookie_ack(browser, base, viewport={'width': 1440, 'height': 1000})
         member_page = member_context.new_page()
         _browser_login_password_only(
             member_page,
@@ -2824,7 +2853,7 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
 
         # First-time netstyle admin MFA must finish inside the admin backend,
         # never on the public marketing page or in the customer portal.
-        first_context = browser.new_context(viewport={'width': 1440, 'height': 1000})
+        first_context = _context_with_cookie_ack(browser, base, viewport={'width': 1440, 'height': 1000})
         first_page = first_context.new_page()
         first_page.goto(base + 'auth/login/', wait_until='networkidle')
         first_page.locator('input[name="email"]').fill(fixture['first_time_admin_email'])
@@ -2899,7 +2928,7 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
             # browser context its own TEST-NET-style client address so the
             # production throttle remains active and is not weakened just to
             # make the test pass.
-            context = browser.new_context(
+            context = _context_with_cookie_ack(browser, base, 
                 viewport={'width': 1440, 'height': 1000},
                 extra_http_headers={
                     'X-Forwarded-For': f'198.18.1.{demo_index}',
@@ -2930,7 +2959,7 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
             ('portal', fixture['customer_email'], fixture['customer_secret'], portal_routes),
             ('admin', fixture['admin_email'], fixture['admin_secret'], admin_routes),
         ):
-            context = browser.new_context(viewport={'width': 1440, 'height': 1000})
+            context = _context_with_cookie_ack(browser, base, viewport={'width': 1440, 'height': 1000})
             page = context.new_page()
             page_errors = []
             bad_responses = []
@@ -3148,14 +3177,17 @@ def run_backend_ui_smoke(browser, fixture=None) -> None:
                       const footer = card.querySelector(':scope > .card-action-row');
                       const cr = card.getBoundingClientRect();
                       const fr = footer.getBoundingClientRect();
+                      const br = footer.querySelector('button').getBoundingClientRect();
                       return {
                         bottomGap: cr.bottom - fr.bottom,
-                        rightGap: cr.right - fr.right,
+                        rightGap: cr.right - br.right,
                         justify: getComputedStyle(footer).justifyContent,
                       };
                     }"""
                 )
-                if footer_position['bottomGap'] > 22 or footer_position['justify'] != 'flex-end':
+                if (footer_position['bottomGap'] > 22 or footer_position['rightGap'] > 22
+                        or footer_position['bottomGap'] < 0 or footer_position['rightGap'] < 0
+                        or footer_position['justify'] not in {'flex-end', 'flow-end', 'end'}):
                     raise AssertionError(
                         f'admin license assignment action is not pinned bottom-right: {footer_position}'
                     )
@@ -3752,7 +3784,7 @@ def _run_cross_browser_product_v2(browser, fixture: dict, engine: str) -> None:
     )
     try:
         _wait_http(base + 'health/live/', process)
-        context = browser.new_context(viewport={'width': 1440, 'height': 1000})
+        context = _context_with_cookie_ack(browser, base, viewport={'width': 1440, 'height': 1000})
         page = context.new_page()
 
         response = page.goto(base + 'free/', wait_until='domcontentloaded')
@@ -4081,7 +4113,7 @@ def _run_cross_browser_2fa_layout(browser, fixture: dict, engine: str) -> None:
     )
     try:
         _wait_http(base + 'health/live/', process)
-        context = browser.new_context(viewport={'width': 460, 'height': 820})
+        context = _context_with_cookie_ack(browser, base, viewport={'width': 460, 'height': 820})
         page = context.new_page()
         response = page.goto(base + 'auth/login/', wait_until='networkidle')
         if not response or response.status != 200:
