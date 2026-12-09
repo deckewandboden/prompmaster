@@ -3838,11 +3838,15 @@ def _run_cross_browser_product_v2(browser, fixture: dict, engine: str) -> None:
             raise AssertionError(f'{engine} Pro V2 search control missing after V2 ready')
         page.locator('#pmv2AppSearch').fill('Planner')
         page.wait_for_timeout(100)
-        visible_apps = page.locator('#catalog .app-card:not(.pmv2-search-hidden)').count()
+        # Check rendered visibility, not the filter class: stronger card CSS
+        # previously overrode display:none while this class-only check passed.
+        visible_apps = page.locator('#catalog .app-card:visible').count()
         if visible_apps != 1:
             raise AssertionError(f'{engine} Pro V2 search expected 1 Planner result, got {visible_apps}')
         page.locator('#pmv2AppSearch').fill('')
         page.wait_for_timeout(80)
+        if page.locator('#catalog .app-card:visible').count() != 34:
+            raise AssertionError(f'{engine} Pro V2 search reset must restore all 34 apps')
 
         locked_card = page.locator('#catalog .app-card.locked').first
         if locked_card.count() == 0:

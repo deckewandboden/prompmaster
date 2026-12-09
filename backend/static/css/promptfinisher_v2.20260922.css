@@ -397,7 +397,8 @@ body.pmv2 textarea{font-family:inherit}
   background:rgba(70,40,112,.28);color:#d6c4f3;
   font-size:11px;font-weight:800;white-space:nowrap;
 }
-.pmv2-search-hidden{display:none!important}
+.pmv2 .app-card.pmv2-search-hidden,
+.pmv2 .catalog-block.pmv2-search-hidden{display:none!important}
 
 .pmv2 .catalog-head,
 .pmv2 .catalog-title{color:inherit!important}
