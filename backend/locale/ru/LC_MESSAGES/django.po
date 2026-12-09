@@ -3816,3 +3816,12 @@ msgstr "Управление лицензией / продление"
 
 msgid "Jetzt trotzdem PROMPTFINISHER Pro starten"
 msgstr "Всё равно открыть PROMPTFINISHER Pro"
+
+msgid "Bereits veröffentlichte oder bestätigte Rechtsdokumente benötigen eine neue Version."
+msgstr "Для уже опубликованных или принятых правовых документов необходимо создать новую версию."
+
+msgid "Vertragsreferenz"
+msgstr "Идентификатор договора"
+
+msgid "Geben Sie eine Vertrags-, Bestell- oder Kundennummer an."
+msgstr "Укажите номер договора, заказа или клиента."
